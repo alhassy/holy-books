@@ -186,6 +186,10 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
               (s-replace-regexp "<sup[^>]*>[^<]*</sup>" "" text)))) ;; Footnote markers
     (cl-getf (cl-getf holy-books-quran-cache chapter) verse)))
 
+(defun holy-books--quran-url (chapter verse)
+  "Returns the address of CHAPTER at quran.com, opened at VERSE, or at the first of a range “x-y”; so readers have context."
+  (format "https://quran.com/%s?startingVerse=%s" chapter (car (s-split "-" (format "%s" verse)))))
+
 (defun holy-books--superscript (number)
   "Returns NUMBER in superscript digits; e.g., 22 yields “²²”."
   (s-join "" (--map (string (aref "⁰¹²³⁴⁵⁶⁷⁸⁹" (- it ?0))) (string-to-list (number-to-string number)))))
@@ -232,11 +236,11 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
                                (concat
                                 "<small>"
                                 "<a href="
-                                "\"https://quran.com/chapter_info/%s?local=en\">"
+                                "\"%s\">"
                                 "Quran %s:%s, %s"
                                 "</a>"
                                 "</small>")
-                               chapter
+                               (holy-books--quran-url chapter verse)
                                chapter
                                verse
                                (cl-getf (cl-getf holy-books-quran-cache chapter)
@@ -246,9 +250,9 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
                             (holy-books-quran chapter verse)
                             (if no-info-p
                                 ""
-                              (format "[Quran %s:%s %s](https://quran.com/chapter_info/%s)"
+                              (format "[Quran %s:%s %s](%s)"
                                       chapter verse (cl-getf (cl-getf holy-books-quran-cache chapter) :name)
-                                      chapter)))))))
+                                      (holy-books--quran-url chapter verse))))))))
  :face '(:foreground "green" :weight bold))
 
 
@@ -267,11 +271,11 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
                        </abbr>&emsp13;"
                             (holy-books-quran chapter verse)
                             (cl-getf (cl-getf holy-books-quran-cache chapter) :name)
-                            (format "https://quran.com/%s" chapter)
+                            (holy-books--quran-url chapter verse)
                             chapter verse))
                    ((eq 'md backend)
                     (format "[Quran %s:%s](%s \"%s - %s\")" chapter verse
-                            (format "https://quran.com/%s" chapter)
+                            (holy-books--quran-url chapter verse)
                             (s-replace "\"" "″" (holy-books-quran chapter verse))
                             (cl-getf (cl-getf holy-books-quran-cache chapter)
                                      :name))))))

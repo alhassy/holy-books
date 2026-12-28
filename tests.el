@@ -67,6 +67,7 @@
   (dolist (link '("quran:112:1-3" "Quran:112:1-3"))
     (let ((html (org-export-string-as link 'html :body-only '(:with-toc nil))))
       (should (s-contains? "Quran 112:1-3" html))
+      (should (s-contains? "https://quran.com/112?startingVerse=1" html))
       (should (s-contains? (holy-books-quran 112 1) html))
       (should (s-contains? (holy-books-quran 112 3) html)))))
 
@@ -82,7 +83,7 @@
   :org "Quran:1:1"
   :html "<p>
 <abbr class=\"tooltip\"
-                             title=\"﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <br><br> Al-Fatihah The Opener <br><br> https://quran.com/1\">
+                             title=\"﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <br><br> Al-Fatihah The Opener <br><br> https://quran.com/1?startingVerse=1\">
                           Quran 1:1
                        </abbr>&emsp13;</p>
 ")
@@ -92,13 +93,13 @@
   :md "
 > In the Name of Allah—the Most Compassionate, Most Merciful.
 >
-> [Quran 1:1 Al-Fatihah The Opener](https://quran.com/chapter_info/1)
+> [Quran 1:1 Al-Fatihah The Opener](https://quran.com/1?startingVerse=1)
 
 ")
 
 (define-md-export-test "Quran link is a Markdown link whose title is the verse and chapter name"
   :org "Quran:1:1"
-  :md "[Quran 1:1](https://quran.com/1 \"In the Name of Allah—the Most Compassionate, Most Merciful. - Al-Fatihah The Opener\")
+  :md "[Quran 1:1](https://quran.com/1?startingVerse=1 \"In the Name of Allah—the Most Compassionate, Most Merciful. - Al-Fatihah The Opener\")
 
 ")
 
@@ -106,7 +107,7 @@
   :org "quran:1:1"
   :html "<p>
 <span style=\"color:nil;font-size:nil;\">
-                             ﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <small><a href=\"https://quran.com/chapter_info/1?local=en\">Quran 1:1, Al-Fatihah The Opener</a></small>
+                             ﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <small><a href=\"https://quran.com/1?startingVerse=1\">Quran 1:1, Al-Fatihah The Opener</a></small>
                        </span></p>
 ")
 

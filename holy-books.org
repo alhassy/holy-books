@@ -671,6 +671,7 @@ link-here:Example-The-third-verse-of-each-chapter-of-the-Quran
   (dolist (link '("quran:112:1-3" "Quran:112:1-3"))
     (let ((html (org-export-string-as link 'html :body-only '(:with-toc nil))))
       (should (s-contains? "Quran 112:1-3" html))
+      (should (s-contains? "https://quran.com/112?startingVerse=1" html))
       (should (s-contains? (holy-books-quran 112 1) html))
       (should (s-contains? (holy-books-quran 112 3) html)))))
 
@@ -686,7 +687,7 @@ link-here:Example-The-third-verse-of-each-chapter-of-the-Quran
   :org "Quran:1:1"
   :html "<p>
 <abbr class=\"tooltip\"
-                             title=\"﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <br><br> Al-Fatihah The Opener <br><br> https://quran.com/1\">
+                             title=\"﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <br><br> Al-Fatihah The Opener <br><br> https://quran.com/1?startingVerse=1\">
                           Quran 1:1
                        </abbr>&emsp13;</p>
 ")
@@ -696,13 +697,13 @@ link-here:Example-The-third-verse-of-each-chapter-of-the-Quran
   :md "
 > In the Name of Allah—the Most Compassionate, Most Merciful.
 >
-> [Quran 1:1 Al-Fatihah The Opener](https://quran.com/chapter_info/1)
+> [Quran 1:1 Al-Fatihah The Opener](https://quran.com/1?startingVerse=1)
 
 ")
 
 (define-md-export-test "Quran link is a Markdown link whose title is the verse and chapter name"
   :org "Quran:1:1"
-  :md "[Quran 1:1](https://quran.com/1 \"In the Name of Allah—the Most Compassionate, Most Merciful. - Al-Fatihah The Opener\")
+  :md "[Quran 1:1](https://quran.com/1?startingVerse=1 \"In the Name of Allah—the Most Compassionate, Most Merciful. - Al-Fatihah The Opener\")
 
 ")
 
@@ -710,7 +711,7 @@ link-here:Example-The-third-verse-of-each-chapter-of-the-Quran
   :org "quran:1:1"
   :html "<p>
 <span style=\"color:nil;font-size:nil;\">
-                             ﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <small><a href=\"https://quran.com/chapter_info/1?local=en\">Quran 1:1, Al-Fatihah The Opener</a></small>
+                             ﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <small><a href=\"https://quran.com/1?startingVerse=1\">Quran 1:1, Al-Fatihah The Opener</a></small>
                        </span></p>
 ")
 
@@ -822,6 +823,10 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
               (s-replace-regexp "<sup[^>]*>[^<]*</sup>" "" text)))) ;; Footnote markers
     (cl-getf (cl-getf holy-books-quran-cache chapter) verse)))
 
+(defun holy-books--quran-url (chapter verse)
+  "Returns the address of CHAPTER at quran.com, opened at VERSE, or at the first of a range “x-y”; so readers have context."
+  (format "https://quran.com/%s?startingVerse=%s" chapter (car (s-split "-" (format "%s" verse)))))
+
 (defun holy-books--superscript (number)
   "Returns NUMBER in superscript digits; e.g., 22 yields “²²”."
   (s-join "" (--map (string (aref "⁰¹²³⁴⁵⁶⁷⁸⁹" (- it ?0))) (string-to-list (number-to-string number)))))
@@ -876,11 +881,11 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
                                (concat
                                 "<small>"
                                 "<a href="
-                                "\"https://quran.com/chapter_info/%s?local=en\">"
+                                "\"%s\">"
                                 "Quran %s:%s, %s"
                                 "</a>"
                                 "</small>")
-                               chapter
+                               (holy-books--quran-url chapter verse)
                                chapter
                                verse
                                (cl-getf (cl-getf holy-books-quran-cache chapter)
@@ -890,9 +895,9 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
                             (holy-books-quran chapter verse)
                             (if no-info-p
                                 ""
-                              (format "[Quran %s:%s %s](https://quran.com/chapter_info/%s)"
+                              (format "[Quran %s:%s %s](%s)"
                                       chapter verse (cl-getf (cl-getf holy-books-quran-cache chapter) :name)
-                                      chapter)))))))
+                                      (holy-books--quran-url chapter verse))))))))
  :face '(:foreground "green" :weight bold))
 
 
@@ -911,11 +916,11 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
                        </abbr>&emsp13;"
                             (holy-books-quran chapter verse)
                             (cl-getf (cl-getf holy-books-quran-cache chapter) :name)
-                            (format "https://quran.com/%s" chapter)
+                            (holy-books--quran-url chapter verse)
                             chapter verse))
                    ((eq 'md backend)
                     (format "[Quran %s:%s](%s \"%s - %s\")" chapter verse
-                            (format "https://quran.com/%s" chapter)
+                            (holy-books--quran-url chapter verse)
                             (s-replace "\"" "″" (holy-books-quran chapter verse))
                             (cl-getf (cl-getf holy-books-quran-cache chapter)
                                      :name))))))
