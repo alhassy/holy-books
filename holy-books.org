@@ -49,7 +49,7 @@
 ;; when writing about the Quran and the Bible:
 ;;
 ;; 0. Links “quran:chapter:verse|colour|size|no-info-p”, or just “quran:chapter:verse”
-;;    for retrieving a verse from the Quran. Use “Quran:chapter:verse” to HTML export
+;;    for retrieving a verse, or a range of them “x-y”, from the Quran. Use “Quran:chapter:verse” to HTML export
 ;;    as a tooltip. The particular translation can be selected by altering the
 ;;    HOLY-BOOKS-QURAN-TRANSLAITON variable.
 ;;
@@ -267,7 +267,7 @@ badge:Exports|HTML&Markdown
 Let's use Org-mode links to look-up Quranic and Biblical verses!
 
 Links such as ~quran:chapter:verse~ will, upon export, retrieve
-the requested verse and inline it in the resulting text.
+the requested verse, or verses as in ~quran:76:5-22~, and inline it in the resulting text.
 
 For now, only the Quran and the Bible are supported.
 #+end_quote
@@ -659,6 +659,19 @@ link-here:Example-The-third-verse-of-each-chapter-of-the-Quran
   (holy-books-quran 112 3)
   (should (equal (cl-getf (cl-getf holy-books-quran-cache 112) :name) "Al-Ikhlas The Sincerity")))
 
+(deftest "quran looks up a range of verses, “x-y”, joined by spaces"
+  (should (equal (holy-books-quran 112 "1-3")
+                 (s-join " " (list (holy-books-quran 112 1) (holy-books-quran 112 2) (holy-books-quran 112 3)))))
+  (should (equal (holy-books-quran 112 "3") (holy-books-quran 112 3)))
+  (should-error (holy-books-quran 112 "3-1") :type 'user-error))
+
+(deftest "quran and Quran links take a range of verses, and mention it"
+  (dolist (link '("quran:112:1-3" "Quran:112:1-3"))
+    (let ((html (org-export-string-as link 'html :body-only '(:with-toc nil))))
+      (should (s-contains? "Quran 112:1-3" html))
+      (should (s-contains? (holy-books-quran 112 1) html))
+      (should (s-contains? (holy-books-quran 112 3) html)))))
+
 (define-html-export-test "quran link with |colour|size|no-info-p styles the verse and omits its reference"
   :org "quran:1:1|darkgreen|30px|t"
   :html "<p>
@@ -752,9 +765,8 @@ https://api.quran.com/api/v4/resources/translations")
 (defun holy-books-quran (chapter verse)
   "Lookup a verse, as a string, from the Quran.
 
-CHAPTER and VERSE are both numbers, referring to a chapter in the Quran
-and a verse it contains.
-In the associated Org link, both are treated as strings.
+CHAPTER is a number, and VERSE is either a number or a string “x-y” of numbers:
+a chapter in the Quran, and a verse, or range of verses, it contains.
 
 + Lookups are stored in the variable `holy-books-quran-cache' for faster reuse.
 + Quran lookup is based on https://quran.com .
@@ -762,6 +774,9 @@ In the associated Org link, both are treated as strings.
 
     ;; Get verse 2 of chapter 7 of the Quran
     (holy-books-quran 7 2)
+
+    ;; Get verses 5 to 22 of chapter 76, as one string
+    (holy-books-quran 76 \"5-22\")
 
     ;; Get English-Arabic name of 7th chapter
     (cl-getf (cl-getf holy-books-quran 7) :name)
@@ -780,6 +795,8 @@ Examples:
 
            quran:7:157
 
+           quran:76:5-22
+
 For now, only Org HTML export is supported.
 
 --------------------------------------------------------------------------------
@@ -787,13 +804,18 @@ For now, only Org HTML export is supported.
 Finally, there is also an HTML tooltip version with a captial ‘Q’;
 it takes the same arguments but only the chapter and verse are actually used.
 E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the verse."
-  (unless (cl-getf (cl-getf holy-books-quran-cache chapter) verse)
-    (-let [(name . text) (or (ignore-errors (holy-books--quran-from-page chapter verse))
-                             (holy-books--quran-from-api chapter verse))]
-      (setf (cl-getf (cl-getf holy-books-quran-cache chapter) :name) name)
-      (setf (cl-getf (cl-getf holy-books-quran-cache chapter) verse)
-            (s-replace-regexp "<sup[^>]*>[^<]*</sup>" "" text)))) ;; Footnote markers
-  (cl-getf (cl-getf holy-books-quran-cache chapter) verse))
+  (if (stringp verse)
+      (-let* (((from to) (mapcar #'string-to-number (s-split "-" verse)))
+              (to (or to from)))
+        (unless (<= 1 from to) (user-error "holy-books ∷ “%s:%s” is not a verse, nor a range of verses" chapter verse))
+        (s-join " " (--map (holy-books-quran chapter it) (number-sequence from to))))
+    (unless (cl-getf (cl-getf holy-books-quran-cache chapter) verse)
+      (-let [(name . text) (or (ignore-errors (holy-books--quran-from-page chapter verse))
+                               (holy-books--quran-from-api chapter verse))]
+        (setf (cl-getf (cl-getf holy-books-quran-cache chapter) :name) name)
+        (setf (cl-getf (cl-getf holy-books-quran-cache chapter) verse)
+              (s-replace-regexp "<sup[^>]*>[^<]*</sup>" "" text)))) ;; Footnote markers
+    (cl-getf (cl-getf holy-books-quran-cache chapter) verse)))
 
 ;; quran.com's public API lacks some translations, such as 131, so we first read the JSON its pages embed;
 ;; that is the site's internal Next.js state, not a published API, hence the fallback.
@@ -825,13 +847,14 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
    :CUSTOM_ID: Links-quran-and-Quran
    :END:
 #+begin_src emacs-lisp
-;; quran:chapter:verse|color|size|no-info-p
+;; quran:chapter:verse|color|size|no-info-p, where verse may be a range, x-y
 (org-link-set-parameters
  "quran"
  :follow (lambda (_) nil)
  :export (lambda (label _ backend)
            (-let* (((chapter:verse color size no-info-p) (s-split "|" label))
-                   ((chapter verse) (mapcar #'string-to-number (s-split ":" chapter:verse))))
+                   ((chapter verse) (s-split ":" chapter:verse))
+                   (chapter (string-to-number chapter)))
              (cond ((eq 'html backend)
                     (format "<span style=\"color:%s;font-size:%s;\">
                              ﴾<em> %s</em>﴿ %s
@@ -864,13 +887,14 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
  :face '(:foreground "green" :weight bold))
 
 
-;; Quran:chapter:verse|color|size|no-info-p
+;; Quran:chapter:verse|color|size|no-info-p, where verse may be a range, x-y
 (org-link-set-parameters
  "Quran"
  :follow (lambda (_) nil)
  :export (lambda (label _ backend)
            (-let* (((chapter:verse _ __ ___) (s-split "|" label))
-                   ((chapter verse) (mapcar #'string-to-number (s-split ":" chapter:verse))))
+                   ((chapter verse) (s-split ":" chapter:verse))
+                   (chapter (string-to-number chapter)))
              (cond ((eq 'html backend)
                     (format "<abbr class=\"tooltip\"
                              title=\"﴾<em> %s</em>﴿ <br><br> %s <br><br> %s\">
@@ -905,8 +929,8 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
  "Insert a Quranic verse at point; prompt user for details."
  (interactive)
  (let ((chapter (string-to-number (read-string "Quran Chapter: ")))
-       (verse   (string-to-number (read-string "Quran Verse: "))))
-   (if (member 0 (list chapter verse))
+       (verse   (read-string "Quran Verse, or range such as 5-22: ")))
+   (if (member 0 (list chapter (string-to-number verse)))
        (error (concat "holy-books ∷ There seems to be a typo;"
                       "please enter appropriate numbers."))
      (insert (holy-books--remove-html-markup (holy-books-quran chapter verse)))
@@ -1241,8 +1265,7 @@ see the documentation of the method HOLY-BOOKS-QURAN for details.
 The particular version can be selected by altering the
 HOLY-BOOKS-BIBLE-VERSION variable.
 
-Currently, Bible lookups are not cached and Quran lookups do not support the
-“x-y” verse lookup style.
+Currently, Bible lookups are not cached.
 
 Possible books include:
 
@@ -1414,9 +1437,8 @@ Moreover, the Quran's translation and the Bible's version can both be selected..
 #+begin_example
 Lookup a verse, as a string, from the Quran.
 
-CHAPTER and VERSE are both numbers, referring to a chapter in the Quran
-and a verse it contains.
-In the associated Org link, both are treated as strings.
+CHAPTER is a number, and VERSE is either a number or a string “x-y” of numbers:
+a chapter in the Quran, and a verse, or range of verses, it contains.
 
 + Lookups are stored in the variable ‘holy-books-quran-cache’ for faster reuse.
 + Quran lookup is based on https://quran.com .
@@ -1424,6 +1446,9 @@ In the associated Org link, both are treated as strings.
 
     ;; Get verse 2 of chapter 7 of the Quran
     (holy-books-quran 7 2)
+
+    ;; Get verses 5 to 22 of chapter 76, as one string
+    (holy-books-quran 76 "5-22")
 
     ;; Get English-Arabic name of 7th chapter
     (cl-getf (cl-getf holy-books-quran 7) :name)
@@ -1441,6 +1466,8 @@ Examples:
            quran:7:157|darkgreen|30px|t
 
            quran:7:157
+
+           quran:76:5-22
 
 For now, only Org HTML export is supported.
 
@@ -1480,8 +1507,7 @@ see the documentation of the method HOLY-BOOKS-QURAN for details.
 The particular version can be selected by altering the
 HOLY-BOOKS-BIBLE-VERSION variable.
 
-Currently, Bible lookups are not cached and Quran lookups do not support the
-“x-y” verse lookup style.
+Currently, Bible lookups are not cached.
 
 Possible books include:
 

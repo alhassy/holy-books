@@ -130,9 +130,8 @@ Moreover, the Quran's translation and the Bible's version can both be selected&#
 
     Lookup a verse, as a string, from the Quran.
 
-    CHAPTER and VERSE are both numbers, referring to a chapter in the Quran
-    and a verse it contains.
-    In the associated Org link, both are treated as strings.
+    CHAPTER is a number, and VERSE is either a number or a string “x-y” of numbers:
+    a chapter in the Quran, and a verse, or range of verses, it contains.
 
     + Lookups are stored in the variable ‘holy-books-quran-cache’ for faster reuse.
     + Quran lookup is based on https://quran.com .
@@ -140,6 +139,9 @@ Moreover, the Quran's translation and the Bible's version can both be selected&#
 
         ;; Get verse 2 of chapter 7 of the Quran
         (holy-books-quran 7 2)
+
+        ;; Get verses 5 to 22 of chapter 76, as one string
+        (holy-books-quran 76 "5-22")
 
         ;; Get English-Arabic name of 7th chapter
         (cl-getf (cl-getf holy-books-quran 7) :name)
@@ -157,6 +159,8 @@ Moreover, the Quran's translation and the Bible's version can both be selected&#
                quran:7:157|darkgreen|30px|t
 
                quran:7:157
+
+               quran:76:5-22
 
     For now, only Org HTML export is supported.
 
@@ -208,8 +212,7 @@ Moreover, the Quran's translation and the Bible's version can both be selected&#
     The particular version can be selected by altering the
     HOLY-BOOKS-BIBLE-VERSION variable.
 
-    Currently, Bible lookups are not cached and Quran lookups do not support the
-    “x-y” verse lookup style.
+    Currently, Bible lookups are not cached.
 
     Possible books include:
 

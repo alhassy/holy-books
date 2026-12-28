@@ -55,6 +55,19 @@
   (holy-books-quran 112 3)
   (should (equal (cl-getf (cl-getf holy-books-quran-cache 112) :name) "Al-Ikhlas The Sincerity")))
 
+(deftest "quran looks up a range of verses, “x-y”, joined by spaces"
+  (should (equal (holy-books-quran 112 "1-3")
+                 (s-join " " (list (holy-books-quran 112 1) (holy-books-quran 112 2) (holy-books-quran 112 3)))))
+  (should (equal (holy-books-quran 112 "3") (holy-books-quran 112 3)))
+  (should-error (holy-books-quran 112 "3-1") :type 'user-error))
+
+(deftest "quran and Quran links take a range of verses, and mention it"
+  (dolist (link '("quran:112:1-3" "Quran:112:1-3"))
+    (let ((html (org-export-string-as link 'html :body-only '(:with-toc nil))))
+      (should (s-contains? "Quran 112:1-3" html))
+      (should (s-contains? (holy-books-quran 112 1) html))
+      (should (s-contains? (holy-books-quran 112 3) html)))))
+
 (define-html-export-test "quran link with |colour|size|no-info-p styles the verse and omits its reference"
   :org "quran:1:1|darkgreen|30px|t"
   :html "<p>
