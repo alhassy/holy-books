@@ -55,9 +55,11 @@
   (holy-books-quran 112 3)
   (should (equal (cl-getf (cl-getf holy-books-quran-cache 112) :name) "Al-Ikhlas The Sincerity")))
 
-(deftest "quran looks up a range of verses, “x-y”, joined by spaces"
+(deftest "quran looks up a range of verses, “x-y”, each led by its number in superscript"
   (should (equal (holy-books-quran 112 "1-3")
-                 (s-join " " (list (holy-books-quran 112 1) (holy-books-quran 112 2) (holy-books-quran 112 3)))))
+                 (format "¹%s ²%s ³%s" (holy-books-quran 112 1) (holy-books-quran 112 2) (holy-books-quran 112 3))))
+  (should (equal (holy-books--superscript 1067) "¹⁰⁶⁷"))
+  (should (equal (holy-books-quran 112 "3-3") (holy-books-quran 112 3)))
   (should (equal (holy-books-quran 112 "3") (holy-books-quran 112 3)))
   (should-error (holy-books-quran 112 "3-1") :type 'user-error))
 

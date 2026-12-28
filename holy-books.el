@@ -141,7 +141,7 @@ a chapter in the Quran, and a verse, or range of verses, it contains.
     ;; Get verse 2 of chapter 7 of the Quran
     (holy-books-quran 7 2)
 
-    ;; Get verses 5 to 22 of chapter 76, as one string
+    ;; Get verses 5 to 22 of chapter 76, as one string: “⁵Indeed, … ⁶from … ²²…”
     (holy-books-quran 76 \"5-22\")
 
     ;; Get English-Arabic name of 7th chapter
@@ -174,7 +174,10 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
       (-let* (((from to) (mapcar #'string-to-number (s-split "-" verse)))
               (to (or to from)))
         (unless (<= 1 from to) (user-error "holy-books ∷ “%s:%s” is not a verse, nor a range of verses" chapter verse))
-        (s-join " " (--map (holy-books-quran chapter it) (number-sequence from to))))
+        (if (= from to)
+            (holy-books-quran chapter from)
+          (s-join " " (--map (concat (holy-books--superscript it) (holy-books-quran chapter it))
+                             (number-sequence from to)))))
     (unless (cl-getf (cl-getf holy-books-quran-cache chapter) verse)
       (-let [(name . text) (or (ignore-errors (holy-books--quran-from-page chapter verse))
                                (holy-books--quran-from-api chapter verse))]
@@ -182,6 +185,10 @@ E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the ve
         (setf (cl-getf (cl-getf holy-books-quran-cache chapter) verse)
               (s-replace-regexp "<sup[^>]*>[^<]*</sup>" "" text)))) ;; Footnote markers
     (cl-getf (cl-getf holy-books-quran-cache chapter) verse)))
+
+(defun holy-books--superscript (number)
+  "Returns NUMBER in superscript digits; e.g., 22 yields “²²”."
+  (s-join "" (--map (string (aref "⁰¹²³⁴⁵⁶⁷⁸⁹" (- it ?0))) (string-to-list (number-to-string number)))))
 
 ;; quran.com's public API lacks some translations, such as 131, so we first read the JSON its pages embed;
 ;; that is the site's internal Next.js state, not a published API, hence the fallback.

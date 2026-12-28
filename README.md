@@ -140,7 +140,7 @@ Moreover, the Quran's translation and the Bible's version can both be selected&#
         ;; Get verse 2 of chapter 7 of the Quran
         (holy-books-quran 7 2)
 
-        ;; Get verses 5 to 22 of chapter 76, as one string
+        ;; Get verses 5 to 22 of chapter 76, as one string: “⁵Indeed, … ⁶from … ²²…”
         (holy-books-quran 76 "5-22")
 
         ;; Get English-Arabic name of 7th chapter
