@@ -23,22 +23,6 @@
     (should (equal md actual))
     (list :md actual)))
 
-(define-html-export-test "basmala with no arguments has an empty colour"
-  :org "[[basmala:]]"
-  :html "<p>
-<center style=\"color:;font-size:60px;padding:25px\">
-                     ﷽
-                </center></p>
-")
-
-(define-html-export-test "basmala with a colour argument uses it"
-  :org "basmala:green"
-  :html "<p>
-<center style=\"color:green;font-size:60px;padding:25px\">
-                     ﷽
-                </center></p>
-")
-
 (deftest "quran looks up a verse in the default translation, The Clear Quran"
   (should (equal (holy-books-quran 1 1) "In the Name of Allah—the Most Compassionate, Most Merciful.")))
 
@@ -148,3 +132,31 @@
   :html "<p>
 <span style=\"color:nil;font-size:nil;\">﴾<em> Now the earth was formless and empty, darkness was over the surface of the deep, and the Spirit of God was hovering over the waters.</em>﴿<small><a href=\"https://www.christianity.com/bible/bible.php?q=Genesis+1&ver=niv\">Genesis 1:2</a></small> </span></p>
 ")
+
+(define-html-export-test "basmala with no arguments has an empty colour"
+  :org "[[basmala:]]"
+  :html "<p>
+<center style=\"color:;font-size:60px;padding:25px\">
+                     <abbr class=\"tooltip\" style=\"color:inherit;border:none;text-decoration:none\" title=\"﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <br><br> <a href='https://quran.com/1?startingVerse=1'>Quran 1:1</a>\">﷽</abbr>
+                </center></p>
+")
+
+(define-html-export-test "basmala with a colour argument uses it"
+  :org "basmala:green"
+  :html "<p>
+<center style=\"color:green;font-size:60px;padding:25px\">
+                     <abbr class=\"tooltip\" style=\"color:inherit;border:none;text-decoration:none\" title=\"﴾<em> In the Name of Allah—the Most Compassionate, Most Merciful.</em>﴿ <br><br> <a href='https://quran.com/1?startingVerse=1'>Quran 1:1</a>\">﷽</abbr>
+                </center></p>
+")
+
+(define-md-export-test "basmala in Markdown, which runs no scripts, has no tooltip"
+  :org "basmala:green|20px|span"
+  :md "<span style=\"color:green;font-size:20px;padding:25px\">
+                     ﷽
+                </span>
+
+")
+
+(deftest "basmala's tooltip still links to Quran 1:1 when the verse can't be looked up"
+  (cl-letf (((symbol-function 'holy-books-quran) (lambda (&rest _) (error "No internet"))))
+    (should (equal (holy-books--basmala-tip) "<a href='https://quran.com/1?startingVerse=1'>Quran 1:1</a>"))))

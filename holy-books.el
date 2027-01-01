@@ -1,13 +1,13 @@
 ;;; holy-books.el --- Org-mode links/tooltips/lookups for Quran & Bible  -*- lexical-binding: t; -*-
 
-;; Copyright (c) 2021-2026 Musa Al-hassy
+;; Copyright (c) 2021-2027 Musa Al-hassy
 
 ;; Author: Musa Al-hassy <alhassy@gmail.com>
-;; Version: 26.10.14
+;; Version: 27.1.1
 ;; Package-Requires: ((s "1.12.0") (dash "2.16.0") (emacs "27.1") (org "9.1"))
 ;; Keywords: quran, bible, links, tooltips, convenience, comm, hypermedia
 ;; Repo: https://github.com/alhassy/holy-books
-;; Homepage: https://alhassy.github.io/holy-books/
+;; Homepage: https://alhassy.com/holy-books-in-org-mode
 
 ;; This program is free software; you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
@@ -30,7 +30,7 @@
 ;; 0. Links “quran:chapter:verse|colour|size|no-info-p”, or just “quran:chapter:verse”
 ;;    for retrieving a verse, or a range of them “x-y”, from the Quran. Use “Quran:chapter:verse” to HTML export
 ;;    as a tooltip. The particular translation can be selected by altering the
-;;    HOLY-BOOKS-QURAN-TRANSLAITON variable.
+;;    HOLY-BOOKS-QURAN-TRANSLATION variable.
 ;;
 ;; 1. Likewise, “bible:book:chapter:verse”.
 ;;    The particular version can be selected by altering the
@@ -39,7 +39,7 @@
 ;; 2. Two functions, HOLY-BOOKS-QURAN and HOLY-BOOKS-BIBLE that do the heavy
 ;;    work of the link types.
 ;;
-;; 3. A link type to produce the Arabic basmallah; e.g., “basmala:darkgreen|20px|span”.
+;; 3. A link type to produce the Arabic basmala; e.g., “basmala:darkgreen|20px|span”. Its tooltip is Quran 1:1.
 ;;
 ;; Minimal Working Example:
 ;;
@@ -85,21 +85,6 @@
 (define-minor-mode holy-books-mode
     "Org-mode links, tooltips, and Lisp look-ups for the Quran & Bible."
   nil nil nil)
-
-(org-link-set-parameters
-  "basmala"
-  :follow (lambda (label) nil)
-  :export (lambda (label description backend)
-            (-let [(color size html-tag) (s-split "|" label)]
-              (format
-               "<%s style=\"color:%s;font-size:%s;padding:25px\">
-                     ﷽
-                </%s>"
-               (or html-tag "center")
-               (or color 'darkgreen)
-               (or size '60px)
-               (or html-tag "center"))))
-  :face '(:foreground "green" :weight bold))
 
 (defvar holy-books-quran-cache nil
   "A plist storing the verses looked up by ‘holy-books-quran’ for faster reuse.
@@ -148,7 +133,7 @@ a chapter in the Quran, and a verse, or range of verses, it contains.
     (cl-getf (cl-getf holy-books-quran 7) :name)
 
 The particular translation can be selected by altering the
-HOLY-BOOKS-QURAN-TRANSLAITON variable.
+HOLY-BOOKS-QURAN-TRANSLATION variable.
 
 --------------------------------------------------------------------------------
 
@@ -163,11 +148,11 @@ Examples:
 
            quran:76:5-22
 
-For now, only Org HTML export is supported.
+Org HTML and Markdown exports are supported.
 
 --------------------------------------------------------------------------------
 
-Finally, there is also an HTML tooltip version with a captial ‘Q’;
+Finally, there is also an HTML tooltip version with a capital ‘Q’;
 it takes the same arguments but only the chapter and verse are actually used.
 E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the verse."
   (if (stringp verse)
@@ -319,7 +304,7 @@ web    World English Bible
 ylt    Young's Literal")
 
 (defun holy-books-bible (book chapter verses)
-  "Retrive a verse from the Christian Bible.
+  "Retrieve a verse from the Christian Bible.
 
 CHAPTER is a number.
 VERSES is either a number or a string “x-y” of numbers.
@@ -461,6 +446,31 @@ names of books."
                       "please enter appropriate numbers."))
      (insert (holy-books--remove-html-markup (s-trim (holy-books-bible book chapter verse))))
      (fill-paragraph))))
+
+(defun holy-books--basmala-tip ()
+  "Returns the HTML of the basmala's tooltip: Quran 1:1, and a link to it; just the link if we can't look it up."
+  (format "%s<a href='%s'>Quran 1:1</a>"
+          (or (ignore-errors (format "﴾<em> %s</em>﴿ <br><br> " (s-replace "\"" "″" (holy-books-quran 1 1)))) "")
+          (holy-books--quran-url 1 1)))
+
+;; basmala:color|size|html-tag
+(org-link-set-parameters
+  "basmala"
+  :follow (lambda (_) (browse-url (holy-books--quran-url 1 1)))
+  :export (lambda (label _ backend)
+            (-let [(color size html-tag) (s-split "|" label)]
+              (format
+               "<%s style=\"color:%s;font-size:%s;padding:25px\">
+                     %s
+                </%s>"
+               (or html-tag "center")
+               (or color 'darkgreen)
+               (or size '60px)
+               (if (eq 'md backend) "﷽"
+                 (format "<abbr class=\"tooltip\" style=\"color:inherit;border:none;text-decoration:none\" title=\"%s\">﷽</abbr>"
+                         (holy-books--basmala-tip)))
+               (or html-tag "center"))))
+  :face '(:foreground "green" :weight bold))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

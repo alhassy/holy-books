@@ -20,7 +20,7 @@
 
 Let's use Org-mode links to look-up Quranic and Biblical verses!
 
-“Live” examples & documentation: <https://alhassy.github.io/holy-books/>
+“Live” examples & documentation: <https://alhassy.com/holy-books-in-org-mode>
 
 <a href="https://github.com/alhassy/holy-books"><img src="https://img.shields.io/badge/holy--books-1.3-informational?logo=Gnu-Emacs"></a>
 
@@ -61,7 +61,7 @@ Let's use Org-mode links to look-up Quranic and Biblical verses!
 # Summary
 
 > The full article may be read as
-> <a href="https://alhassy.github.io/holy-books/"><img src="https://img.shields.io/badge/-HTML-informational?logo=ghost"></a> &#x2014;or visit the
+> <a href="https://alhassy.com/holy-books-in-org-mode"><img src="https://img.shields.io/badge/-HTML-informational?logo=ghost"></a> &#x2014;or visit the
 > repo <a href="https://www.github.com/alhassy/holy-books/stars"><img src="https://img.shields.io/github/stars/alhassy/holy-books?style=social"></a> .
 
 
@@ -84,26 +84,26 @@ Let's use Org-mode links to look-up Quranic and Biblical verses!
 <tbody>
 <tr>
 <td class="org-left"><code>quran:chapter:verse</code></td>
-<td class="org-left">Retrive a verse from the Quran</td>
+<td class="org-left">Retrieve a verse from the Quran</td>
 </tr>
 
 
 <tr>
 <td class="org-left"><code>bible:book:chapter:verse</code></td>
-<td class="org-left">Retrive a verse from the Bible</td>
+<td class="org-left">Retrieve a verse from the Bible</td>
 </tr>
 
 
 <tr>
 <td class="org-left"><code>[[basmala:]]</code></td>
-<td class="org-left">Produce the Basmala ligature</td>
+<td class="org-left">Produce the Basmala ligature, whose tooltip is Quran 1:1</td>
 </tr>
 </tbody>
 </table>
 
 These each take optional arguments separated by ‘|’; see <holy-books-quran>
 and <holy-books-bible> or see the full documentation online at
-<a href="https://alhassy.github.io/holy-books/"><img src="https://img.shields.io/badge/-HTML-informational?logo=ghost"></a>.
+<a href="https://alhassy.com/holy-books-in-org-mode"><img src="https://img.shields.io/badge/-HTML-informational?logo=ghost"></a>.
 
 There are also <holy-books-insert-quran> and <holy-books-insert-bible> to
 inject verses in the current Emacs buffer ;-)
@@ -147,7 +147,7 @@ Moreover, the Quran's translation and the Bible's version can both be selected&#
         (cl-getf (cl-getf holy-books-quran 7) :name)
 
     The particular translation can be selected by altering the
-    HOLY-BOOKS-QURAN-TRANSLAITON variable.
+    HOLY-BOOKS-QURAN-TRANSLATION variable.
 
     --------------------------------------------------------------------------------
 
@@ -162,11 +162,11 @@ Moreover, the Quran's translation and the Bible's version can both be selected&#
 
                quran:76:5-22
 
-    For now, only Org HTML export is supported.
+    Org HTML and Markdown exports are supported.
 
     --------------------------------------------------------------------------------
 
-    Finally, there is also an HTML tooltip version with a captial ‘Q’;
+    Finally, there is also an HTML tooltip version with a capital ‘Q’;
     it takes the same arguments but only the chapter and verse are actually used.
     E.g. Quran:7:157 results in text “Quran 7:157” with a tooltip showing the verse.
 
@@ -191,7 +191,7 @@ Moreover, the Quran's translation and the Bible's version can both be selected&#
 
     (documentation #'holy-books-bible)
 
-    Retrive a verse from the Christian Bible.
+    Retrieve a verse from the Christian Bible.
 
     CHAPTER is a number.
     VERSES is either a number or a string “x-y” of numbers.
